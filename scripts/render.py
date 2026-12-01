@@ -34,7 +34,7 @@ captures on the frame time's side of it are averaged, so a cut stays a cut inste
 Writes <out>.render.json next to the film (fps, scale, shutter, samples, workers, frames, captures, cut frames,
 seconds); verify_promo.py reads it to know whether fast moves were rendered with blur.
 """
-import argparse, asyncio, io, json, math, multiprocessing, os, shutil, subprocess, time
+import argparse, asyncio, io, json, math, multiprocessing, os, stat, subprocess, time
 from concurrent.futures import ProcessPoolExecutor, wait
 import numpy as np
 from PIL import Image
@@ -152,6 +152,8 @@ async def _work(j):
         done = 0
         for f in range(j["k"], j["N"], j["n"]):
             t = f / fps; path = f"{fr}/{f:05d}.png"
+            if os.path.islink(path):
+                raise RuntimeError(f"Move '{path}' before rendering. The frame path is a symbolic link.")
             if j.get("resume") and os.path.exists(path):
                 continue
             if done and j.get("recycle") and done % j["recycle"] == 0:
@@ -184,6 +186,25 @@ async def page_info(comp, width, height, gpu=False):
     return info
 
 
+def clear_frames(fr, cache, N):
+    """Remove regular files for the requested frame indices and prune empty directories."""
+    if os.path.islink(fr) or os.path.islink(cache):
+        return
+    if os.path.isdir(fr):
+        for i in range(N):
+            path = os.path.join(fr, f"{i:05d}.png")
+            try:
+                if stat.S_ISREG(os.lstat(path).st_mode):
+                    os.unlink(path)
+            except FileNotFoundError:
+                pass
+    for directory in (fr, cache):
+        try:
+            os.rmdir(directory)
+        except OSError:
+            pass
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("comp"); ap.add_argument("--out", default="draft.mp4")
@@ -203,12 +224,21 @@ def main():
     a = ap.parse_args()
     if a.final:
         a.fps, a.scale = 60, 2
-    comp = os.path.abspath(a.comp); out = os.path.abspath(a.out); fr = os.path.join(os.path.dirname(out), "_frames")
-    if not a.resume:
-        shutil.rmtree(fr, ignore_errors=True)
-    os.makedirs(fr, exist_ok=True)
+    comp = os.path.abspath(a.comp); out = os.path.abspath(a.out)
+    cache = out + ".frames"
+    fr = os.path.join(cache, "_frames")
+    for directory in (cache, fr):
+        try:
+            mode = os.lstat(directory).st_mode
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISDIR(mode):
+            raise SystemExit(f"Move '{directory}' before rendering. The frame cache path must be a directory.")
     info = asyncio.run(page_info(comp, a.width, a.height, a.gpu))
     dur = a.dur or info["dur"] or 15; N = int(round(dur * a.fps)); nw = max(1, min(a.workers, N))
+    if not a.resume:
+        clear_frames(fr, cache, N)
+    os.makedirs(fr, exist_ok=True)
     adaptive = a.shutter > 0 and info["motion"]
     how = "no shutter" if a.shutter <= 0 else f"shutter {a.shutter:g}°, " + (
         f"captures per frame sized by __motion (gap {a.gap:g} px, {a.samples_min}–{a.samples_max})" if adaptive else f"{a.samples} captures per moving frame")
@@ -229,14 +259,24 @@ def main():
             hist[k] = hist.get(k, 0) + v
     print(f"{N} frames, {captures} captures ({still} still frames skipped the shutter, {cuts} kept a cut hard) in {secs:.0f}s on {nw} workers; page errors: {errs[:3] or 'none'}"
           + (f"; relaunched a closed browser {rel}×" if (rel := sum(r.get('relaunched', 0) for r in res)) else ""))
-    cmd = ["ffmpeg", "-v", "error", "-y", "-framerate", str(a.fps), "-i", f"{fr}/%05d.png"]
+    # Escape only the directory so image2 still expands the frame number.
+    frame_pattern = fr.replace("%", "%%") + "/%05d.png"
+    cmd = ["ffmpeg", "-v", "error", "-y", "-framerate", str(a.fps), "-pattern_type", "sequence", "-i", frame_pattern]
     if a.sfx: cmd += ["-i", os.path.abspath(a.sfx)]
+    cmd += ["-frames:v", str(N)]
     # Screenshots are sRGB: convert with the BT.709 matrix and tag the stream, or ffmpeg uses BT.601 while players decode untagged HD as BT.709.
     cmd += ["-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"]
     cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(a.crf), "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "5.2", "-movflags", "+faststart"]
     if a.sfx: cmd += ["-c:a", "aac", "-b:a", "256k", "-shortest"]
     subprocess.run(cmd + [out], check=True)
-    if not a.keep_frames: shutil.rmtree(fr, ignore_errors=True)
+    # At the fixed output frame rate, the duration is determined by the number of H.264 frame packets.
+    packets = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets",
+                              "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", out],
+                             check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
+    if packets != str(N):
+        raise SystemExit(f"Expected {N} video frames at {a.fps} fps, encoded {packets or 'none'}.")
+    if not a.keep_frames:
+        clear_frames(fr, cache, N)
     meta = {"comp": comp, "fps": a.fps, "scale": a.scale, "size": [a.width * a.scale, a.height * a.scale], "shutter": a.shutter if a.shutter > 0 else 0,
             "samples": ("adaptive" if adaptive else max(2, a.samples)) if a.shutter > 0 else 1}
     if adaptive:
