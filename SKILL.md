@@ -145,6 +145,18 @@ python3 scripts/render.py comp.html --out draft.mp4 --sfx sfx.wav            # 1
 python3 scripts/render.py comp.html --out film.mp4 --final --sfx sfx.wav     # 3840×2160 · 60 fps, once the cut is accepted
 ```
 
+Use a distinct output filename stem for each parallel render. Frames live beside the video in
+`<out>.frames/_frames/`, for example `draft.mp4.frames/_frames/`. If `<out>.frames` or `<out>.frames/_frames`
+exists, it must be a directory. A file or symlink at either path stops the render before Chromium starts.
+Move it before retrying.
+
+The renderer owns `<out>.frames/_frames/`. It can overwrite or remove files named like frames, such as
+`00000.png`, at the current render's frame indices. `--resume` reuses existing files at those names. Use it
+with the same composition, output path and render settings to fill missing frames. To resume from a legacy
+`_frames/` directory, move it inside `<out>.frames/` if you know it contains only frames for that output.
+Cleanup leaves higher-numbered captures in place. Use `--keep-frames` to retain the current captures after a
+successful render. The renderer checks the encoded video frame count with `ffprobe` before reporting success.
+
 The shutter is real motion blur: each moving frame is several seeks across the open shutter, averaged in linear
 light; holds are detected and skip it. A capture is a Chrome screenshot (~150 ms; the page itself draws in under 1 ms),
 so render.py runs `--workers` browsers in parallel processes (default cores − 2, max 8). A page that defines
