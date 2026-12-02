@@ -109,6 +109,20 @@ card, the belt slows with its own clock.
 | `silk(tau, seed, stops, {gx, gy, contrast, out})` · `silk.ramps` · `silk.ramp` | RGBA `gx × gy` | domain-warped noise, two octaves, 16×20, ×3.4; putImageData, draw up with blur(28 px per 520 wide) and one pale screen wisp. Ramps `ember` `peach` `dusk` carry the dark fold between two brights | a card, wallpaper or lock screen should be alive without content |
 | `carouselLoop({dur, start, speed, rampDur, stop})` | `{at(t) → {x, tau}}` | a belt at constant speed after a `.smooth` start, integrated once; `tau` is a clock that slows with it — drive each card's own loop from it | many items should flow past and settle together (Elera: 0.106 W/s) |
 
+## heat — hot type, a lit key, bracket type (infra)
+
+Promoted from `cases/infra-25s` (accepted 2026-10-12): the HF candidates `heatType` and `glowPress` and `bracketSwap` from rajz's AE launch film
+(x.com/rajzmotion/status/2109273645654888831), with the closed-form `chase` they run on. `scripts/test_motion.js` checks `chase` and the hot-type
+colour against the comp's own code (identical). The colour logic of all three is the same: hot when new, cooling to ink.
+
+| move | returns | what it is | reach for it when |
+|---|---|---|---|
+| `chase(t, keys, {zeta, omega, delay})` | `number` | a value that jumps between targets `[[t0, v], …]`, each jump on its own spring, summed in closed form so it seeks; one per axis | something has to follow a sequence of targets with lag and settle (a width, a box edge, a camera aim) without integrating |
+| `heatType(t, t0, text, {cps, cool, floor, rise})` · `heatType.ramp` · `heatType.color(glyph, ink, ramp)` | `{n, glyphs: [{i, age, ramp, ink, dy}], done}` | typing (as `typeOn`) where each glyph is born at the top of a heat ramp and cools to ink over `cool` (0.45 s), rising 7 px on a spring; `heatType.ramp` is infra's thermal ramp | a prompt, a status line or a tagline should feel live, and the film's colour means heat or newness |
+| `glowPress(t, t0, {attack, hold, release, scale, halo0, halo1, residue})` | `{lit, s, halo, haloOp, spec, done}` | a key lit from inside — lit on the first frame, brightest at +0.17 s, sinks to 0.8 in 0.15 s, a halo 2.3× → 2.7× its width, a specular round the bevel through the hold, released at 0.67 s a shade lighter | the click itself should be the event (no cursor), or the halo should open into the next scene (infra's iris) |
+| `bracketSwap(t, keys, {zeta, omega})` | `{i, w}` | `{ word }` hard swaps: `i` the word showing, `w` the gap between the braces chased to each width (ζ .6, ω 24) | short words should land one per beat inside one frame that breathes with them |
+| `cornerChase(t, boxes, {omegas, delays, zeta, pad})` | `[[x, y] × 4]` | four corner marks chasing a box that jumps, each on its own ω (15/19/13/21) and delay (0–60 ms), padded outward | a selection should trail its subject, then fly to the next object's corners as the carry |
+
 ## Speed and the shutter
 
 Peak speed decides whether a move needs motion blur. Measured in the gallery at 60 fps: `whip` 540 px/frame,

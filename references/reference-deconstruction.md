@@ -77,3 +77,19 @@ stopped at draft 1: a new topic on the reference's beats was 「完全抄袭复�
 5. **Its language, our meaning.** Make the rule say something about the new subject, and let the beats come from
    that through §2's three concepts — not from the reference's order of scenes.
 
+## Beating a reference — a reply film
+
+"Make one better than this" (`cases/infra-25s`, a reply to @rajzmotion's AE launch film). "Better" is measured against
+the reference on its own numbers, and it never means slower:
+- v2 was calmer and cleaner, and it was sent back: too slow, less detail than the reference. It was 62 % still against the
+  reference's 8.5 %, with 9 cuts against 39 and 3 type moments against ~10.
+- Count the reference's secondary detail too: corner squares trailing a bracket, a checklist that works, a legend
+  with a readout, arrows drifting out. Put a detail layer on every section of the beat sheet, beside the main move.
+- Write the targets at the top of the beat sheet, before composing: still %, cuts, type moments, the longest hold.
+
+**Keep its language, change its idea.** Reuse the reference's motion vocabulary (bracket type, the working checklist,
+hard-cut variant flashes, the fan, its gradient), then give that vocabulary a meaning the reference didn't have.
+Infra's gradient became heat: every image arrives hot and cools into a photo.
+
+**The hook is the post itself.** His caption was typed into the product's prompt bar and sent; it dissolves, and the
+film's own prompt follows. A reply is read beside the original, so its first second has to point at it.

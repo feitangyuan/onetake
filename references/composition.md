@@ -6,7 +6,7 @@
 window.__seek  = async (t) => { ... ; return true; }   // sets every style for time t; resolves when images are decoded
 window.__ready = document.fonts.ready.then(() => { measure(); simulate(); return seek(0); });
 window.__meta  = { dur: 15, fps: 30 };                 // render.py reads dur; probe.py also reads cuts: [t, …] (bare cuts you mean) and inFrame: {id: [t0, t1] | [t0, t1, 'whole']}
-window.__track = (t) => ({ hand: [x, y], card: { x, y, w, h, op } });   // optional — probe.py follows these instead of auto-tracking; with a camera, boxes on screen
+window.__track = (t) => ({ hand: [x, y], card: { x, y, w, h, op } });   // optional — probe.py follows these instead of auto-tracking; with a camera, boxes on screen; a point carries no boundary
 window.__motion = (t0, t1) => px;                     // optional — farthest on-screen travel between t0 and t1 (elements + camera); render.py sizes each frame's shutter from it
 ```
 
@@ -124,7 +124,7 @@ the canvas draws in under 1 ms), so render.py deals the frames to `--workers` pr
 
 render.py writes `<out>.render.json` (fps, scale, shutter, samples — a count, or `adaptive` with captures per moving
 frame — workers, still and cut frames, captures, seconds); verify_promo.py reads it.
-PNG frames, libx264 crf 16, `yuv420p` converted and tagged as BT.709, SFX muxed in the same pass. Footage stays 30 fps inside a 60 fps render
+PNG frames, libx264 crf 16, `yuv420p` converted and tagged as BT.709, SFX muxed in the same pass (padded with silence when shorter than the film). Footage stays 30 fps inside a 60 fps render
 (each frame shown twice); the composition's own motion is what gets the 60.
 
 ## A camera
@@ -189,6 +189,9 @@ pages.
 **Canvas effects ignore the transform.** `shadowBlur`, `shadowOffsetX/Y` and `filter: blur()` are in device pixels.
 Multiply them by DPR × zoom by hand, or shadows shrink as the camera pulls out (`cases/knockon-15s`, `lift`).
 
+**A 3D camera** (three.js, `references/3d.md`): keyed the same way on eye / look / fov / roll and sampled per seek;
+the domino film's tree shows how to put it on the beat (rhythm.md, last part).
+
 ## Natural media — a brush
 
 unbroken's ensō is procedural ink with no textures (`cases/unbroken-15s/`). A stroke is an arc sampled every ~4 px — position, radial normal, width,
@@ -202,6 +205,27 @@ dryness — drawn as 56 hair polylines spread across the width:
 
 What didn't read: a few thick, even hairs (a plastic band); width swelling from zero at the touch-down (fans); strokes
 under ~140 px (tufts).
+
+## A real photo as material — false colour, a threshold reveal, a mosaic (no canvas)
+
+When a film needs a picture (the product's output, a generated image), use a real, licensed photo. Don't draw one in
+code or in a `<canvas>`, and don't build a procedural 3D set: both were rejected as cheap; the user asked for a
+searched, real photo instead (`cases/infra-25s`). Before downloading, give the file, source and size, and get an OK. Record the url, author
+and licence in the case README; anything that ships in Pro is fetched by id, not bundled (Unsplash: use, don't resell).
+The motion is done to the photo with SVG filters, which are pure functions of attributes set per seek:
+
+- **False colour** (thermal): a luminance `feColorMatrix`, then a `feComponentTransfer` whose `feFuncR/G/B`
+  `tableValues` are a gradient sampled at ~48 steps. The ramp is the look: infra took the reference's own stops. One
+  filter, any number of `<img>`s.
+- **A threshold reveal** (cooling): `luminanceToAlpha` → `feFuncA` linear (slope −9, intercept `9·thr`) → a 4 px blur →
+  `feComposite in`. The photo keeps only its pixels darker than `thr` and sits over its false-colour copy; raising
+  `thr` reveals it in order of value, so the shadows come first and the steam last. A reveal ordered by the picture's
+  own values reads as the picture changing state, not a wipe. Give each image its own filter, so a wave can run
+  across a set (infra's fan, far → near, the camera riding it).
+- **A mosaic resolve**: precompute cell means per grid (12×8 / 24×16 / 48×32) into a `.js` data file, then draw the
+  cells as DOM divs in the false-colour ramp, arriving in value order. The next step is a tiny copy of the photo with
+  `image-rendering: pixelated` under the same filter, then the photo. Each step lands on a beat with a hit.
+- Keep these layers off `will-change` and out of 3D transforms. The type over them stays crisp at 3× zoom.
 
 ## Things that bit
 
@@ -217,5 +241,7 @@ under ~140 px (tufts).
   still frames stay still.
 - **A slow push is not a rest.** At 320 px a 1 → 1.05 push over a grid is never dead still: clearing's first render
   failed the rest leg at 0.178 because every hold pushed. With the holds truly still it passed at 0.294.
+- **A seek that swaps an `<img>` src must wait for it.** Push `img.decode()` into the promise `__seek` returns
+  (infra's 12 hard-cut flashes), or the capture shows the previous picture. Await every image's `decode()` in `__ready`.
 - A `__seek` that throws at some t is easy to miss in a film. Pocket Weather v2 threw
   `EncodingError: The source image cannot be decoded` from 12.8 s on; probe.py and verify print `__seek threw at N samples`.

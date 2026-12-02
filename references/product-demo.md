@@ -21,8 +21,10 @@ What it costs: the replica must be checked against the real thing side by side, 
 
 ## 1 · Reference takes: the smallest ask
 
-The user records or screenshots only **reference takes** — the screens and states the film will show, at any quality.
-Asking a non-technical user for a shot list fails (「看不懂让我录什么」). Ask for one concrete thing: "open X, click
+The user records or screenshots only **reference takes** — the screens and states the film will show, at DPR 2
+(a Retina screenshot or `screencapture -l <window id>`; computer-use screenshots are scaled 0.5× and blur once the
+camera pushes in).
+Asking a non-technical user for a shot list fails (they can't tell what to record). Ask for one concrete thing: "open X, click
 Y, type /, screenshot each step". Pull frames from the takes (`ffmpeg -ss … -frames:v 1`), and note every state: the
 default, the dropdown open, the menu, the chip after picking, the button lit.
 
@@ -53,14 +55,57 @@ typed by hand"). Numbers invented because they look good are a claim the product
   the VO names should be ≥ 26 px. A 13 px dropdown label in a 0.75-scaled replica needs zoom ≈ 2.7
   (`UIK.zoomFor(13, 0.75)`). A window that must be read should be ~70–80 % of the frame width. Fitting cards, the
   window and a result into one wide shot made the UI unreadable and was sent back.
+- **Type that must be read moves like footage, not like a page re-typeset every frame.** A DOM replica (or canvas
+  `fillText`) is re-rasterised at every frame's zoom and sub-pixel offset; on small UI type (27 px on screen, 1.5 px
+  strokes) that shows as heat haze, the type trembling — two delivered videos shipped it, big kinetic type hides
+  it. Three layers, each measured on one tutorial video's inserts (2026-10-10):
+  1. **3D lean → soft.** Any `rotateX` / `rotateY` (even 0.06°) rasters the plane at scale 1 and stretches it by the
+     zoom: 0.35 of the flat sharpness at zoom 1.6, 0.28 at 2.2. A lean fading with speed stays on through the spring's
+     slow settle — exactly while the viewer reads. Rule: no lean on a readable plane; its transform 2D-only.
+  2. **Promoted layers keep a stale raster scale → soft, only in the film.** A `<canvas>` is always a composited layer
+     (Chrome 140, `willReadFrequently` too); what's painted over it is promoted, and a promoted layer keeps the raster
+     scale of the zoom it was made at: 1,267 after a render-worker walk vs 2,199 for the same frame in a fresh page.
+     Rule: nothing composited under the type (SVG ground; a scene `<canvas>` shown only while needed, an `<img>` of its
+     final state otherwise).
+  3. **Re-rasterising every frame → jitter. Fixed: `render.py --plate 2`.** The original was blurred and shaking; 1 and 2
+     cured the blur (keep them), the jitter stayed and the user saw no difference — both must pass. Each glyph and line
+     lands on the pixel grid on its own: through a slow settle, text patches move against the camera by median
+     0.165 px / p90 0.52 px; one bitmap only moved and scaled (a screen recording) 0.062 / 0.20. Plate mode shoots the
+     replica like footage: the stage rasters the plane at a zoom held over a whole stretch of the camera path (split
+     only mid-move, 4–7 times an insert), its offset snapped to whole device pixels so an unchanged glyph rasters
+     identically, at 2× device scale; render.py only resamples that plate (Lanczos) into the frame. Measured on the
+     same settle in the film: p90 0.444 → 0.150 px, pairs over 0.5 px 13/35 → 2/35, sharpness 1,823 → 1,828 (holds
+     1,050 / 1,034, 1,169 / 1,168). Cost ~4.5× render time (i4a 158 → 717 s). Comp side: the comp tells render.py which zoom the plane is held at and
+     which screen-space content must stay exact while visible, or it would be resampled with the plane (the plate
+     contract in render.py's docstring).
+  4. **Invisible but present → soft again.** A 花字 at opacity 0 before its entrance or after its exit, a glow ring
+     whose `drop-shadow` is transparent, a card left with a `clip-path` after its wipe: each is still a layer and
+     promotes the window beside it (text sharpness 4.05 → 3.59). Rule: not showing = `display:none`; set a clip
+     only for the wipe itself. A "never exits" time in
+     these helpers is `1e9`, not `99` — a comp on the narration clock passes 99 s.
+  Not the cause, measured: resolution (`--scale 2`: line jitter 0.125 vs 0.16 px at 1×, 4× the render time), x264
+  (crf 16 costs ~1 % of this type's sharpness), shutter averaging (at rest its captures are pixel-identical).
+- **How to check type in motion — never from a fresh still.** A one-off screenshot or `stills.py` frame is drawn fresh
+  and hides layers 2 and 3; judge the film. (a) History: walk one page like a render worker (every 8th frame from 0)
+  and diff against fresh-page captures of the same times — identical pixels = no stale layers. (b) Sharpness through a
+  settle: one capture per frame, gradient energy of a text crop — high and steady is right; a low plateau, a one-frame
+  spike, then a jump is the lean. (c) Jitter: 40 px text patches, phase correlation frame to frame, a zoom + shift fitted
+  as the camera, the residual is what moves on its own — compare with the same frames resampled from one bitmap.
+  (d) What is promoted: CDP `LayerTree.enable` + `compositingReasons`. (e) Look where it shows: the slow tail of a
+  camera move over small type, at 1:1 pixels, side by side with the reference.
 - **One close-up per operation**: each step (mode → pick → upload → send) gets its own framing, and the camera
   follows the hand between them. The wide shot is for moments where the relation *is* the point.
 - **Highlights come from the DOM, drawn on the canvas.** `UIK.domLocal(el, rootClass)` walks the offset chain, not
   `getBoundingClientRect`, which already includes the camera. `stage.box()` turns that into a plane rect.
   `UIK.rectCache()` keeps the last rect so a ring can fade out after its element hides.
-- **The user's standing highlight preference**: a glowing rounded rectangle sized to the content (`UIK.glowRing`,
-  drawn on, then out) — never a thin frame, never a circle. For a menu row, ring the icon and name, not the whole row.
-  Colour, padding, glow and timing are free per film.
+- **The user's standing highlight preference — local emphasis has exactly two forms:**
+  1. a glowing rounded rectangle sized to the content (`UIK.glowRing`, drawn on, then out) — never a thin frame, never
+     a circle. For a menu row, ring the icon and name, not the whole row;
+  2. a block of colour that paints across the passage, left to right, behind the text (a marker fill: `scaleX` 0 → 1 from
+     the left edge, ~0.3 s, a few px wider than the words, text stays its own colour).
+
+  Nothing else: no underline, no text turning red or bold, no pills or tags behind a value, no stickers, no arrows
+  (the user's rule: local emphasis comes in exactly two forms). Colour, padding, glow and timing are free per film.
 - **The cause is visible.** A cursor clicks real element centres, with a press/release pair (~75 ms apart) on each click.
 
 ## 4 · Narration
@@ -146,6 +191,66 @@ into the clip is then invisible.
 - **A `//` comment pasted mid-line swallows the rest of that line.** It ate a string (on screen as `undefined`) and
   two camera keys.
 - **Whisper mishears brand names** (a made-up name comes back as a real word, or as an unrelated kanji). Use its times, the script's words.
+
+## 7b · Held, clicked, sharp (audit of a talking-head video's UI inserts, 2026-11-23)
+
+The user, on delivered rebuilt-UI inserts: the interface was slightly unsteady, a faint wobble, and the export not sharp. Measured on those
+files (1440×1080, `--plate 2`): the picture was identical between frames on 4 % of them (S07: 10 still frames of 465);
+20 % of frames travelled 0.05–1 px; S07 crept at 0.1–1.5 px/frame for 5 s while a reply streamed. Type the viewer was
+meant to read was 16–23 px on screen (replica 12–14.5 px × held zoom 1.3–1.6), the HUD cards 11.5–15 px. None of it
+came from this skill's parts: the project had forked a footage kit and rebuilt the camera and plate mode by hand.
+
+It was not one project. The same day every earlier project's inserts were measured (148 renders, neighbouring
+frames compared): each had written its own camera, none rendered with a plate, and three rested on fewer still frames
+than that one's 19.2 % (7.5 %, 9.1 %, 12.8 %). Two of the drifts were written on purpose: one pushed 3–4 % over every
+whole insert, another crept on every hold (“a hold reads as a held breath, not a frozen frame”). Shown a 3× crop of a
+creep, a spring tail and a line-stepped control, the user confirmed that was it: it wobbles, not like a real screen
+recording. It is the third layer of § 3's heat haze, small type redrawn on every frame the camera moves under a pixel;
+the plate that fixed it existed, and those kits never used it. Don't copy a camera from kit to kit.
+
+- **A read window is still.** While a line is meant to be read, the camera has landed and two consecutive frames
+  differ only by what the UI itself does (a caret, a spinner, a growing line). Quantise the camera's
+  output (1/16 px, 0.05 % zoom) so a held camera repeats its frame. A hand-written spring chain with no
+  quantise never lands before the next key. Check `still_frames` in the render.json: a 15 s UI insert with 10 still
+  frames has no read window in it.
+- **A project kit does not re-implement the camera or plate mode.** One shared stage owns both. The forked kit rounded
+  the camera only inside plate mode and counter-scaled its HUD every frame, so cards and 花字 were re-rastered
+  through every spring tail.
+- **Nothing inside the plane moves by a fraction of a device pixel.** Scroll, follow-scroll under a streaming reply
+  and entry offsets are rounded to device pixels (plate scale counted) or stepped a line at a time. Under 1 px/frame
+  every glyph re-snaps each frame, and that is the wobble.
+- **No idle breathing over type.** A sine scale (1→1.06) and a sine opacity ran for 11 s over 14 px labels.
+- **No creep on a hold over type.** A slow push or pan kept running while text is read is the same fault as a
+  spring tail, for the whole hold. The picture stays alive through the move between two reads and through what the
+  UI itself does. On the same picture, a follow-scroll creeping 2.7 px/frame left the type at half the sharpness of a
+  line-stepped one (Laplacian variance 5,077 against 10,628).
+- **`__motion` returns a finite number, always.** One comp read `c.z` from a camera that returns `zoom`; `__motion`
+  became NaN and the render fell back to a fixed 8 captures on every moving frame (S03, S07). The sign in the
+  render.json: `samples_per_moving_frame` has a single key.
+- **A click has four parts and one consequence.** The cursor arrives and rests on the element's centre; the element
+  shows its own pressed state for ~75 ms while the cursor squeezes; release; the interface answers within a few
+  frames (the message is sent, the menu opens, the row turns). Never click something whose state does not change
+  (an option that is already on, a send that sends nothing), and never let the element flash an `off` state after
+  the click. Every click goes in the comp's `__events` table, and foley is placed from that table, not typed by hand.
+- **Type size is the sharpness.** Inserts ship at the editor's canvas size, so no later step adds detail. `legible.py`
+  gates every piece of type the viewer is meant to read, HUD cards and 花字 included, at the delivery canvas. When a
+  film is called soft, check in this order: type px on screen, canvas size against the export, then bitrate (three
+  earlier 1440×1080 exports sat at 11.7–11.9 Mbps).
+
+**What enforces it.** `render.py --plate 2` rasters the plane once per held zoom and resamples it per frame; it needs a
+page that implements the small stage interface render.py's docstring describes (`ST.plateMode`, `ST.plateBox`,
+`ST.hudKey`, `ST.hudPass`, and `window.__cam(t)`). Its read gate below works on any comp. onetake Pro ships
+`lib/stage.js`, a stage that implements that interface and these rules: a quantised camera, clicks with their four
+parts written into `__events`, line-stepped follow-scroll and a screen-space HUD shot in its own plate pass.
+
+- **render.py gates.** `__motion` that is NaN, null or throws stops the render with the frame's time and writes no
+  film. `__meta.read` windows are checked twice: the comp's `__cam` must not change inside a window (the last quanta of
+  a spring tail come one frame in five and look local to a pixel test), and no run of frame pairs changing more than
+  `--read-local` (12 %) of the frame's tiles may last longer than `--read-burst` (0.25 s). A failed window writes
+  `<out>.FAILED.mp4`, `read_ok: false` and the offending frames in the render.json, and exits 1. Leave the window out
+  until the camera has landed (a spring camera took 1.5 s to land a 430 px, ×1.8 move); `{t0, t1, live: [[x, y, w,
+  h]]}` leaves boxes out of the comparison. Not seen by the gate: a creep in a column narrower than 12 % of the tiles,
+  and a small card breathing in place — both stay rules.
 
 ## 8 · What is *not* in this method — decide it fresh every film
 
