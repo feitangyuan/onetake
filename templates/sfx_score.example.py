@@ -2,6 +2,9 @@
 # onetake · © 2026 Patrick (github.com/feitangyuan) · PolyForm Noncommercial 1.0.0 · lineage otk-7f3e1c
 """sfx_score.example.py — the motion-web-15s score, written on scripts/sfx_palette.py.
 
+History (2026-11-10): written on the synthetic palette, which is no longer used for a new film — sounds are
+recorded sources now (references/sound.md). Kept as the motion-web record and as an example of Score / place / pan_of.
+
 Copy next to your comp, edit the events, run:  python3 sfx_score.py  → sfx.wav (48 kHz, peak -8 dBFS)
 Every `s.place(material, t, gain, pan, send, pan_to)` is a beat from the composition's timeline; pans come
 from where the thing is on screen (pan_of(x)). Fewer events than beats. references/sound.md.

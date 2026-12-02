@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
+# onetake · © 2026 Patrick (github.com/feitangyuan) · PolyForm Noncommercial 1.0.0 · lineage otk-7f3e1c
 """look.py — the starting looks: eight colours and three OFL faces, subset and inlined for a file:// comp.
 
-A look is a choice made in the concept round (SKILL.md §2), not a default. Six are measured from accepted films
+A look is a choice made in the concept round (SKILL.md §2), not a default. Seven are measured from accepted films
 (looks/looks.json); `from-shot` makes one from the product's own screenshots; either way it is named.
 
   python3 scripts/look.py list                                    # the looks and the film each came from

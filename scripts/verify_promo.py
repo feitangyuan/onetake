@@ -6,13 +6,16 @@
 
 Legs (each prints a number and PASS / WARN / FAIL; only FAIL fails the verdict):
   cadence     shot lengths (from --shots) must vary: coefficient of variation >= 0.25. Equal shots = slides.
-  rest        >= 25 % of frames dead-still (<0.5 mean abs diff at 320 px) and one quiet stretch >= 1.0 s.
+  rest        >= 25 % of frames dead-still (<0.5 mean abs diff at 320 px) and one quiet stretch >= 1.0 s. With --ref the
+              bar is the lower of that and half the reference's own (a domino / spectacle reference is 0.4 % still with a
+              0.08 s longest rest; holding such a film to 25 % failed every accepted cut of it).
   burst       a window of 1.5 s holding >= 3 big changes (> 8). FAIL only when --ref has a burst and the film has none;
               otherwise WARN — a concept without hits (one element transforming, one camera move) is not a defect.
   not-flat    advisory: the energy map's row profile varies (std of row means / grand mean >= 0.35). It passed the
               rejected Pocket Weather v1 (0.54) and failed the accepted v3 (0.33), so it no longer decides.
-  audio       (if the file has audio) peak <= -3 dBFS, 0 clipped samples, >= 15 % of 1/12 s frames quiet.
-  continuity  (with --comp) probe.py's carry score: FAIL < 0.5, WARN < 0.7. Every rhythm leg above passed both rejected
+  audio       (if the file has audio) peak <= -3 dBFS, 0 clipped samples, >= 15 % of 1/12 s frames quiet — the quiet
+              share, too, is capped at half the reference's when --ref has audio (music wall to wall ⇒ no quiet needed).
+  continuity  (with --comp) probe.py's carry score: FAIL < 0.5, WARN < 0.7, WARN when __track gives only points. Every rhythm leg above passed both rejected
               Pocket Weather cuts; this one fails them (v1 0.00, v2 0.40; accepted motion-web 0.56, v3 0.75).
   curves      (with --comp) FAIL when something travels more than 80 px per frame (normalised to 1920 wide, at the
               film's fps) in a film without shutter blur: a render defect, fixed by rendering with render.py. Blur is
@@ -57,6 +60,7 @@ def render_info(video):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("video"); ap.add_argument("--ref", default=None); ap.add_argument("--shots", default=None)
     ap.add_argument("--comp", default=None, help="the composition the film was rendered from — adds the continuity and curves legs")
+    ap.add_argument("--gpu", action="store_true", help="probe the --comp on the GPU (see render.py --gpu)")
     a = ap.parse_args()
     tmp = tempfile.mkdtemp(); d, fps = energy(a.video, tmp); s = stats(d, fps); m = energy_map(d, fps)
     print(f"\n{os.path.basename(a.video)} — energy map:\n{m}\n"); oks = []
@@ -64,26 +68,32 @@ def main():
         ts = sorted(float(x) for x in a.shots.split(",")); L = np.diff(ts + [s["duration_s"]]); cv = float(L.std() / L.mean())
         oks.append(leg("cadence", "PASS" if cv >= 0.25 else "FAIL", f"shot lengths {np.round(L,2).tolist()}  CV {cv:.2f} (need >= 0.25)"))
     else: print("  skip  cadence    (pass --shots t0,t1,… to check shot-length variety)")
-    oks.append(leg("rest", "PASS" if s["still_ratio"] >= 0.25 and s["longest_quiet_s"] >= 1.0 else "FAIL", f"still {s['still_ratio']}  longest quiet {s['longest_quiet_s']} s"))
     dr = sr = None
     if a.ref: dr, _ = energy(a.ref, tmp); sr = stats(dr, fps)
+    need_s, need_q = (0.25, 1.0) if sr is None else (min(0.25, sr["still_ratio"] / 2), min(1.0, sr["longest_quiet_s"] / 2))
+    by = "" if sr is None or (need_s, need_q) == (0.25, 1.0) else f"  (bar from the reference: still >= {need_s:.3f}, quiet >= {need_q:.2f} s)"
+    oks.append(leg("rest", "PASS" if s["still_ratio"] >= need_s and s["longest_quiet_s"] >= need_q else "FAIL", f"still {s['still_ratio']}  longest quiet {s['longest_quiet_s']} s{by}"))
     if s["bursts"]: oks.append(leg("burst", "PASS", f"bursts {s['bursts']}"))
     elif sr is not None and sr["bursts"]: oks.append(leg("burst", "FAIL", f"no burst; the reference has {len(sr['bursts'])} {sr['bursts']}"))
     else: oks.append(leg("burst", "WARN", "no burst — the reference has none either" if sr is not None else "no burst — fine for a concept without hits; --ref holds it to a reference"))
     rows = [d[i:i + fps * 4].mean() for i in range(0, len(d), fps * 4)]; flat = float(np.std(rows) / (np.mean(rows) + 1e-9))
     oks.append(leg("not-flat", "PASS" if flat >= 0.35 else "WARN", f"row-profile variation {flat:.2f} (advisory, >= 0.35)"))
-    au = audio_stats(a.video)
-    if au: oks.append(leg("audio", "PASS" if au["peak_db"] <= -3 and au["clipped"] == 0 and au["quiet_ratio"] >= 0.15 else "FAIL", f"peak {au['peak_db']} dBFS  clipped {au['clipped']}  quiet {au['quiet_ratio']}"))
+    au = audio_stats(a.video); ar = audio_stats(a.ref) if a.ref else None
+    nq = 0.15 if not ar else min(0.15, ar["quiet_ratio"] / 2); qby = f" (need >= {nq:.3f}: half the reference's {ar['quiet_ratio']})" if ar and nq < 0.15 else ""
+    if au: oks.append(leg("audio", "PASS" if au["peak_db"] <= -3 and au["clipped"] == 0 and au["quiet_ratio"] >= nq else "FAIL", f"peak {au['peak_db']} dBFS  clipped {au['clipped']}  quiet {au['quiet_ratio']}{qby}"))
     else: print("  skip  audio      (no audio track)")
     info = render_info(a.video)
     ff = flow(a.video) if a.ref or (a.comp and not info) else None
     if a.comp:
         import probe
         vfps = film_fps(a.video)
-        res = asyncio.run(probe.collect(a.comp, fps=vfps)); ct = probe.continuity(res); cv = probe.curves(res)
+        res = asyncio.run(probe.collect(a.comp, fps=vfps, gpu=a.gpu)); ct = probe.continuity(res); cv = probe.curves(res)
         bare = [e["t"] for e in ct["events"] if not e["exempt"] and e["kind"] == "bare"]
-        state = "FAIL" if ct["score"] < 0.5 else "WARN" if ct["score"] < 0.7 else "PASS"
-        oks.append(leg("continuity", state, f"carry score {ct['score']:.2f} over {ct['considered']} boundaries; nothing carried at {bare or '—'} (probe.py lists each)"))
+        if ct["score"] is None:
+            oks.append(leg("continuity", "WARN", "cannot judge: __track reports only points, and a point carries no boundary — report boxes"))
+        else:
+            state = "FAIL" if ct["score"] < 0.5 else "WARN" if ct["score"] < 0.7 else "PASS"
+            oks.append(leg("continuity", state, f"carry score {ct['score']:.2f} over {ct['considered']} boundaries; nothing carried at {bare or '—'} (probe.py lists each)"))
         if info:
             blurred = info.get("shutter", 0) > 0
             blur = f"shutter {info['shutter']:g}° (render.json)" if blurred else "rendered with --shutter 0"

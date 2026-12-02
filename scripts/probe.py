@@ -19,9 +19,11 @@ a canvas draw is its image source / text / fill style, numbered by draw order wi
 continuity  A boundary is a 0.4 s window in which most of the on-screen area changes identity (fades through
             the ground are bridged). It is CARRIED when something survives it and visibly moves or scales —
             the hand, the subject, a container becoming the next thing; ANCHORED when the only survivor is large
-            and unchanged (a frame whose content swaps); BARE when nothing survives. Exempt: boundaries inside a
+            and unchanged (a frame whose content swaps); BARE when nothing survives. A survivor needs a visible
+            area: a __track point ([x, y]) feeds the curves but carries no boundary — track a hand as a box. Exempt: boundaries inside a
             burst of hard cuts (>= 3 cuts within 1.5 s — staccato hits), the last 1.2 s (end card), and times in
-            window.__meta.cuts. score = (carried + anchored/2) / boundaries considered.
+            window.__meta.cuts. score = (carried + anchored/2) / boundaries considered; None when nothing tracked
+            has an area (only points), since no boundary can be judged.
 curves      Each element's track is cut into moves. Per move: path, t80 (share of the move's duration spent
             before 80 % of the path is covered), peak px/frame at --fps (normalised to 1920 wide), overshoot.
             Film: the peak, and the share of all travel made on soft curves (t80 >= .55).
@@ -165,9 +167,12 @@ async def collect_page(pg, comp, fps=30, t0=0.0, t1=None, query=""):
     return {"comp": comp, "meta": meta, "fps": fps, "dur": dur, "annotated": annotated, "samples": samples, "failed": failed}
 
 
-async def collect(comp, fps=30, t0=0.0, t1=None, width=1920, height=1080):
+GPU_ARGS = ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-gpu-rasterization"]
+
+
+async def collect(comp, fps=30, t0=0.0, t1=None, width=1920, height=1080, gpu=False):
     async with async_playwright() as p:
-        b = await p.chromium.launch()
+        b = await p.chromium.launch(args=GPU_ARGS if gpu else [])
         pg = await b.new_page(viewport={"width": width, "height": height})
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
@@ -246,7 +251,7 @@ def continuity(res, dt=0.4, j_max=0.2, cut_j=0.3, min_content=0.004):
         strong, weak = [], []
         for k in set(A) & set(B):
             a, b = A[k], B[k]
-            if min(a["op"], b["op"]) < 0.15:
+            if min(a["op"], b["op"]) < 0.15 or min(a["vis"], b["vis"]) <= 0:   # a point moving over a slideshow carried it at 1.00
                 continue
             move = math.hypot(b["x"] - a["x"], b["y"] - a["y"]) / diag
             scale = abs(math.log(math.sqrt(max(b["w"] * b["h"], 1.0)) / math.sqrt(max(a["w"] * a["h"], 1.0))))
@@ -265,8 +270,9 @@ def continuity(res, dt=0.4, j_max=0.2, cut_j=0.3, min_content=0.004):
         top = lambda s: [short(k) for k, _ in sorted(s.items(), key=lambda kv: -_weight(kv[1], area))[:2]]
         ev["before"], ev["after"] = top(A), top(B)
     considered = [e for e in events if not e["exempt"]]
-    score = 1.0 if not considered else sum(1.0 if e["kind"] == "carried" else 0.5 if e["kind"] == "anchored" else 0.0 for e in considered) / len(considered)
-    return {"score": round(score, 2), "events": events, "considered": len(considered),
+    sized = any(it["vis"] > 0 for s in S for it in s.values())
+    score = None if not sized else 1.0 if not considered else sum(1.0 if e["kind"] == "carried" else 0.5 if e["kind"] == "anchored" else 0.0 for e in considered) / len(considered)
+    return {"score": None if score is None else round(score, 2), "events": events, "considered": len(considered),
             "bare": sum(e["kind"] == "bare" for e in considered), "cuts": len(cuts), "bursts": [(round(a, 2), round(b, 2)) for a, b in bursts]}
 
 
@@ -389,8 +395,11 @@ def report(res, ct, cv):
     if res.get("failed"):
         print(f"  !! __seek threw at {len(res['failed'])} samples, first at t={res['failed'][0][0]}: {res['failed'][0][1]}")
     kinds = [e["kind"] for e in ct["events"] if not e["exempt"]]
-    print(f"continuity  score {ct['score']:.2f}  — {ct['considered']} boundaries: {kinds.count('carried')} carried, {kinds.count('anchored')} anchored, "
-          f"{kinds.count('bare')} bare; {len(ct['events']) - ct['considered']} exempt; hard cuts {ct['cuts']}, bursts {ct['bursts']}")
+    if ct["score"] is None:
+        print("continuity  no score — nothing tracked has an area (only __track points), so no boundary can be judged")
+    else:
+        print(f"continuity  score {ct['score']:.2f}  — {ct['considered']} boundaries: {kinds.count('carried')} carried, {kinds.count('anchored')} anchored, "
+              f"{kinds.count('bare')} bare; {len(ct['events']) - ct['considered']} exempt; hard cuts {ct['cuts']}, bursts {ct['bursts']}")
     for e in ct["events"]:
         why = e["exempt"] or e["kind"]
         via = ", ".join(e["carriers"] or e["anchors"]) or "—"
@@ -431,8 +440,9 @@ def main():
     ap.add_argument("comp"); ap.add_argument("--fps", type=int, default=30); ap.add_argument("--out", default=None)
     ap.add_argument("--from", dest="t0", type=float, default=0.0); ap.add_argument("--to", dest="t1", type=float, default=None)
     ap.add_argument("--width", type=int, default=1920); ap.add_argument("--height", type=int, default=1080)
+    ap.add_argument("--gpu", action="store_true", help="launch Chromium on the GPU (ANGLE/Metal) — WebGL comps: 11k instanced PBR meshes 652 → 168 ms a capture")
     a = ap.parse_args()
-    res = asyncio.run(collect(a.comp, a.fps, a.t0, a.t1, a.width, a.height))
+    res = asyncio.run(collect(a.comp, a.fps, a.t0, a.t1, a.width, a.height, a.gpu))
     ct, cv = continuity(res), curves(res)
     report(res, ct, cv)
     for k, v in framing(res).items():

@@ -106,6 +106,38 @@ ok('swiftSpring: .smooth is critically damped at ω 2π/d', near(OM.swiftSpring(
 { const B = OM.carouselLoop({ dur: 6, start: 1, speed: 200, stop: [4, 4.5] }), s0 = B.at(0.9), m1 = B.at(3), m2 = B.at(3.1), e1 = B.at(5), e2 = B.at(5.5);
   ok('carouselLoop: still before start, ~speed in the run, stopped after', near(s0.x, 0) && Math.abs((m2.x - m1.x) / 0.1 - 200) < 3 && near(e1.x, e2.x) && near(e1.tau, e2.tau)); }
 
+// heat · the moves from the infra film (RZ / HF candidates, promoted 2026-10-12)
+{ const K = [[0.5, 100], [1.0, 300], [1.4, 160]];
+  ok('chase: holds the first value, lands on the last', near(OM.chase(0.4, K), 100) && near(OM.chase(9, K), 160, 1e-4));
+  let jump = 0; for (const [t0] of K) jump = Math.max(jump, Math.abs(OM.chase(t0 + 1e-6, K) - OM.chase(t0 - 1e-6, K)));
+  ok('chase: continuous through every key (springs start at 0)', jump < 1e-3, jump.toExponential(1));
+  const ref = (t, keys, z, w, d = 0) => { let v = keys[0][1]; for (let i = 1; i < keys.length; i++) { const [t0, x] = keys[i]; v += (x - keys[i - 1][1]) * OM.spring(t - t0 - d, z, w); } return v; };
+  let dm = 0; for (let t = 0; t < 3; t += 0.013) dm = Math.max(dm, Math.abs(OM.chase(t, K, { zeta: 0.62, omega: 19, delay: 0.035 }) - ref(t, K, 0.62, 19, 0.035)));
+  ok("chase: identical to infra's comp", dm < 1e-12, dm.toExponential(1)); }
+{ const H = OM.heatType(1.0, 0, 'espresso', { cps: 22 }), last = H.glyphs[H.n - 1], first = H.glyphs[0];
+  ok('heatType: n follows typeOn', H.n === OM.typeOn(1.0, 0, 'espresso', { cps: 22 }).n);
+  const born = OM.heatType(1 / 22 + 1e-9, 0, 'a', { cps: 22 }).glyphs[0];
+  ok('heatType: born at the top of the ramp, still hot', near(born.ramp, 1, 1e-6) && near(born.ink, 0));
+  const mid = OM.heatType(0.3, 0, 'espresso', { cps: 22 }).glyphs;
+  ok('heatType: ink after `cool` s, at the ramp floor; the newest still hot', near(first.ramp, 0.35) && near(first.ink, 1) && near(last.ink, 1) && mid[mid.length - 1].ramp > 0.9 && mid[mid.length - 1].ink === 0);
+  const pal = x => OM.silk.ramp(OM.heatType.ramp, x), INK = [22, 22, 22], infra = a => { if (a >= 0.45) return INK; const h = 1 - a / 0.45, c = pal(0.35 + 0.65 * h), k = OM.sstep(0.55, 1, a / 0.45); return c.map((v, j) => Math.round(v + (INK[j] - v) * k)); };
+  let cd = 0; for (let a = 0; a < 0.6; a += 0.01) { const g = OM.heatType(a + 1 / 22, 0, 'x', { cps: 22 }).glyphs[0]; cd = Math.max(cd, ...OM.heatType.color(g).map((v, j) => Math.abs(v - infra(g.age)[j]))); }
+  ok("heatType: colour identical to infra's heatCol", cd === 0, `max ${cd}`); }
+{ const r = OM.glowPress(0.2, 0.3), a0 = OM.glowPress(0.3, 0.3), a1 = OM.glowPress(0.47, 0.3), mid = OM.glowPress(0.6, 0.3), end = OM.glowPress(1.2, 0.3);
+  ok('glowPress: at rest before the press', r.lit === 0 && r.s === 1 && r.haloOp === 0);
+  ok('glowPress: lit on the first frame, halo 2.3× → 2.7× at +0.17 s', a0.lit > 0.8 && near(a0.halo, 2.3) && near(a1.halo, 2.7) && near(a1.lit, 1));
+  ok('glowPress: sinks to 0.8, specular runs through the hold', Math.abs(mid.s - 0.8) < 0.005 && mid.spec > 0 && mid.spec < 1);
+  ok('glowPress: 0.67 s in all, back to scale 1, lit left at the residue', end.done && near(end.s, 1) && near(end.haloOp, 0) && near(end.lit, 0.12) && !OM.glowPress(0.96, 0.3).done); }
+{ const K = [[1, 120], [1.5, 260], [2, 90]];
+  ok('bracketSwap: word index by time, width chased', OM.bracketSwap(0.5, K).i === -1 && OM.bracketSwap(1.7, K).i === 1 && near(OM.bracketSwap(9, K).w, 90, 1e-4) && near(OM.bracketSwap(0.5, K).w, 120));
+  const B = [[0, { x: 100, y: 100, w: 200, h: 80 }], [1, { x: 500, y: 300, w: 600, h: 400 }]];
+  const end = OM.cornerChase(9, B), want = [[486, 286], [1114, 286], [486, 714], [1114, 714]];
+  ok('cornerChase: lands on the box corners, padded outward', end.every((p, i) => near(p[0], want[i][0], 1e-3) && near(p[1], want[i][1], 1e-3)));
+  const m = OM.cornerChase(1.08, B), moved = m.map((p, i) => Math.hypot(p[0] - OM.cornerChase(0.99, B)[i][0], p[1] - OM.cornerChase(0.99, B)[i][1]));
+  ok('cornerChase: corners trail — each its own ω and delay', new Set(moved.map(v => v.toFixed(1))).size === 4 && moved[3] > moved[2]);
+  let fin = 0; for (let t = -1; t <= 4; t += 0.01) { const o = [OM.glowPress(t, 0.4), OM.bracketSwap(t, K), { c: OM.chase(t, K) }, ...OM.heatType(t, 0, 'abc').glyphs]; for (const x of o) if (!finite(x)) fin++; if (OM.cornerChase(t, B).flat().some(v => !Number.isFinite(v))) fin++; }
+  ok('heat moves return finite numbers from t = -1 to 4', fin === 0); }
+
 // ui_kit · the time warp between a narration and the authored timeline, languages, subtitles, the replica stage
 {
 const UIK = require(path.join(__dirname, '..', 'lib', 'ui_kit.js'));

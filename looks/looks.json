@@ -80,6 +80,17 @@
         "text": { "face": "Instrument Sans", "weight": 500, "tracking": -0.005 },
         "mono": { "face": "Geist Mono", "weight": 400, "tracking": 0 }
       }
+    },
+    "thermal": {
+      "from": "cases/infra-25s",
+      "mood": "warm light-grey UI, black type; the only colour is heat — pictures in a thermal ramp that cool into photos",
+      "color": { "ground": "#e9e8e5", "deep": "#dcdbd7", "card": "#ffffff", "line": "#d9d8d5", "mute": "#84837f", "ink": "#161616", "accent": "#f4575a", "accent2": "#6c68de" },
+      "type": {
+        "display": { "face": "Instrument Serif", "weight": 400, "tracking": -0.01 },
+        "text": { "face": "Inter", "weight": 400, "tracking": -0.015 },
+        "mono": { "face": "Geist Mono", "weight": 400, "tracking": 0 }
+      },
+      "ramp": [[0, "#6c68de"], [0.16, "#9a86f0"], [0.32, "#c97be6"], [0.48, "#ee6fb4"], [0.62, "#f4575a"], [0.76, "#f78c3e"], [0.9, "#fbcb52"], [1, "#fff4cf"]]
     }
   }
 }
