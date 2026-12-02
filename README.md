@@ -14,22 +14,34 @@
 
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-lightgrey.svg)](LICENSE)
 [![Type](https://img.shields.io/badge/Type-Agent%20Skill-333.svg)](SKILL.md)
-[![Cases](https://img.shields.io/badge/Cases-11%20films-orange.svg)](cases/)
+[![Version](https://img.shields.io/badge/Version-2.0-2b7fff.svg)](#whats-new-in-20)
+[![Cases](https://img.shields.io/badge/Cases-13%20films-orange.svg)](cases/)
 [![Continuity](https://img.shields.io/badge/Continuity-measured%20per%20boundary-brightgreen.svg)](scripts/verify_promo.py)
 
 **▶ Free for noncommercial use. Making films for clients or a business? [onetake Pro](https://onetakemotion.com) adds a commercial licence and every film's source — $79, one time.**\
 **▶ 免费版仅限非商业用途。接客户的活或公司使用，请用 [onetake Pro](https://onetakemotion.com)：商业授权，加每部片子的完整源码，一次性 $79。**\
-**▶ New films every week → [@paojiaofty](https://x.com/paojiaofty) on X**
+**▶ New films → [@paojiaofty](https://x.com/paojiaofty) on X**
 
 ![onetake 2.0 launch](assets/hero-2.gif)
 
-<sub>From onetake 2.0's launch film, a UI reel. Three agent apps, rebuilt in HTML, on one lateral take; the send key leaves as a dot and opens into the next line. No cut, not one frame recorded. [Full film →](cases/onetake-2-launch-36s/onetake-2-launch.mp4)</sub>
+<sub>The end of onetake 2.0's launch film. The camera pulls back and the whole film turns out to be the last reply in an agent window: four one-line prompts, four films. One push into the input, and the wordmark draws itself. No cut, not one frame recorded. [Full film →](cases/onetake-2-launch-36s/onetake-2-launch.mp4)</sub>
 
-**New in 2.0:** UI reels (`references/ui-reel.md`: 30 measured, the grammar and the rules), `--plate` rendering for
-rebuilt UI that has to stay sharp while the camera creeps, a read gate that fails a render whose reading windows move,
-`legible.py` (is every word readable while it is meant to be read), `step_record.py` (WebGL / game footage on a stepped
-clock with real shutter blur), `music_map.py` (a track's grid, drop-outs and key), a heat move set, and sound-led
-scoring. 2.0 新增：UI reel、`--plate` 锐利渲染与阅读窗口检查、`legible.py`、`step_record.py`、`music_map.py`、heat 动效组、音效驱动的配乐方法。
+<a name="whats-new-in-20"></a>
+### What's new in 2.0
+
+- 🎬 **UI reels, a new kind of film.** The product's own components each do the one thing they are known for, carried by one thread. 2.0's launch film is one: three agent apps rebuilt in HTML on one take, a faint halo carrying every beat ([▶ film](cases/onetake-2-launch-36s/onetake-2-launch.mp4) · [📖 breakdown](cases/onetake-2-launch-36s/README.md)). The method: [`references/ui-reel.md`](references/ui-reel.md), 30 reels measured.
+- 🔍 **Sharp, readable UI.** `render.py --plate` keeps rebuilt UI crisp while the camera creeps; a read gate fails a render whose reading windows move; `legible.py` checks every word is big enough while it is meant to be read.
+- 🎵 **Sound-led scoring.** `music_map.py` maps a track (BPM, bars, drop-outs, key); the picture breathes in the song's own gaps, and every action the eye follows gets its own recorded sound.
+- 🧊 **Real 3D and game footage.** `step_record.py` records a live WebGL page or game on a stepped clock, with real 180° shutter blur.
+- 🔥 **Move library 1.2.** A heat set (`heatType`, `glowPress`, `bracketSwap`, `chase`, `cornerChase`), a thermal look, and real photos as material: false colour, threshold reveals, mosaics.
+
+**2.0 更新了什么**
+
+- 🎬 **UI reel 界面短片，新片型。** 产品自己的组件轮流做各自最拿手的动作，由一条线索串起来。2.0 发布片就是一条：三个 Agent App 用 HTML 重建，一镜到底，一圈淡淡的光晕接住每个画面。方法见 `references/ui-reel.md`，实测 30 条。
+- 🔍 **界面锐利，字看得清。** `--plate` 渲染让镜头慢推时界面不糊；阅读窗口里画面在动就判渲染失败；`legible.py` 检查每个字在该读的时候够不够大。
+- 🎵 **音效驱动的配乐。** `music_map.py` 读出曲子的速度、小节、停顿和调性；画面在歌自己的空拍里换气，眼睛跟着的每个动作都有自己的真实音效。
+- 🧊 **真实 3D 与游戏素材。** `step_record.py` 按步进时钟录制 WebGL 页面或游戏，带真实快门模糊。
+- 🔥 **动作库 1.2。** heat 动效组、热成像配色，以及把真实照片当素材：伪彩色、阈值显影、马赛克。
 
 ---
 
@@ -54,7 +66,8 @@ survives and visibly becomes the next beat**:
 - the prompt bar **opens into** the app window; the window **reflows into** the phone;
 - a bar **collapses into a line**, the line **shoots across** the desk and **becomes the first grid line** of the next film;
 - a card **grows into** the page; a stage **opens from** the character; the camera **pushes through** a card until it *is* the next scene;
-- at the end, the cast **folds into** the lockup — in the launch film, the block cursor **writes the name** in one stroke.
+- at the end, the cast **folds into** the lockup — in the launch film, the block cursor **writes the name** in one stroke;
+- in the 2.0 film, the send key **leaves as a dot** and **opens into** the next line, and a faint halo **travels** from element to element across three apps.
 
 And **one camera holds it all together**. It never cuts: it follows the subject a beat ahead, whips to where the next
 thing will land, floats like a hand-held operator and shakes when something hits — then holds dead still, because rests
@@ -78,15 +91,15 @@ motion blur, and a subject that leaves the frame.
 ### What makes it look finished
 
 - **Real UI, rebuilt.** The product's interface is rebuilt in HTML from screenshots and sits on the camera's plane, so the camera can fly into it at any zoom. No screen recording.
-- **Measured moves.** ~38 moves (springs, entrances, carries, contact, sims, camera, fluid grounds), each a pure function of time with its speed curve measured — never a hand-rolled ease.
+- **Measured moves.** 40-odd moves (springs, entrances, carries, contact, sims, camera, fluid grounds, heat), each a pure function of time with its speed curve measured — never a hand-rolled ease.
 - **Real motion blur.** Every moving frame is several captures across an open 180° shutter, averaged in linear light. Fast moves smear instead of strobing.
 - **Sound in one room.** Foley and synthesis placed from the film's own events, in one reverb, ducking the music under the hits.
 - **Deterministic.** Seek to any time, get the same frame. Drafts at 1080p30, finals at 4K60.
 
 ### 🌟 Films made with it
 
-Every case ships the finished film and a breakdown (concept, beat sheet, numbers, what was rejected and why). The
-films' source code is not included.
+13 films. Every case ships the finished film and a breakdown (concept, beat sheet, numbers, what was rejected and
+why). The films' source code is not included.
 
 <table>
   <tr><th colspan="3" align="left">UI reel</th></tr>
@@ -166,8 +179,8 @@ git clone https://github.com/feitangyuan/onetake.git ~/.claude/skills/onetake
 git clone https://github.com/feitangyuan/onetake.git ~/.agents/skills/onetake
 ```
 
-Then ask: *"Make a 15 s launch video for my app"*, *"a feature demo rebuilt from these screenshots, no screen
-recording"*, *"my motion video feels like a slideshow — fix it"*.
+Then ask: *"Make a 15 s launch video for my app"*, *"a UI reel for my product from these screenshots"*, *"a feature demo rebuilt from these
+screenshots, no screen recording"*, *"my motion video feels like a slideshow — fix it"*.
 
 **Requires** python3 with `playwright` (chromium), `numpy`, `scipy`, `Pillow`, `matplotlib` (`opencv-python` for
 reference analysis), `ffmpeg`, `node`. Narration adds `faster-whisper` and Kokoro TTS. Music is royalty-free by default.
@@ -178,7 +191,7 @@ reference analysis), `ffmpeg`, `node`. Narration adds `faster-whisper` and Kokor
 | `lib/motion.js` · `lib/ui_kit.js` | the move library; the UI-rebuild kit |
 | `scripts/` | render (motion blur, 4K60), verify (the oracle), probe, stills, reference analysis, footage, narration, sound |
 | `gallery/` | one live demo and one six-frame sheet per move |
-| `references/` | rhythm, carry, composition, camera, sound, product demos — the method with its numbers |
+| `references/` | UI reels, rhythm, carry, composition, camera, sound, 3D, product demos — the method with its numbers |
 
 ### License
 
@@ -203,7 +216,8 @@ onetake 把两个画面之间的交接处当成设计的重点。每一个交接
 - 输入框**展开成** App 窗口，窗口再**重排成**手机界面；
 - 输入框**压成一条线**，这条线**划过桌面**，**变成**下一条片子的第一根网格线；
 - 卡片**长成**整个页面；舞台从角色身上**打开**；镜头**穿过**一张卡片，穿过去就是下一个场景；
-- 结尾，所有元素**收拢成**标志。在 onetake 自己的发布片里，是光标一笔**写出**名字。
+- 结尾，所有元素**收拢成**标志。在 onetake 自己的发布片里，是光标一笔**写出**名字；
+- 在 2.0 发布片里，发送键**化成一个点**飞走，再**展开成**下一句话，一圈淡淡的光晕在三个 App 之间从一个元素**移到**下一个元素。
 
 **把这一切串起来的是同一个镜头。** 它从不剪断：提前半拍跟着主体走，抢在下一个东西落地前甩过去，像手持一样轻微浮动，东西撞上来时跟着一震；
 该停的时候又能完全静止，因为有停顿，动作才落得下来。
@@ -216,7 +230,7 @@ onetake 把两个画面之间的交接处当成设计的重点。每一个交接
 | 片子 | 结果 | 连贯度（carry score） |
 |---|---|---|
 | 更早的一条发布片 v1：节奏完美，仍然像 PPT | 被否 | **0.00** |
-| the same film, v2 | 被否 | **0.40** |
+| 同一条片子 v2 | 被否 | **0.40** |
 | 同一条片子 v3：每个画面从上一个里长出来 | 通过 | **0.75** |
 | onetake 发布片 | 通过 | **0.83** |
 
@@ -225,7 +239,7 @@ onetake 把两个画面之间的交接处当成设计的重点。每一个交接
 ### 为什么看起来像成品
 
 - **复刻的真实界面**：按截图用 HTML 重建产品界面，放在镜头所在的平面上，推到多近都清楚，不需要录屏。
-- **实测过的动作**：约 38 个动作（弹簧、入场、衔接、碰撞、物理模拟、镜头、流体光场），每个都是时间的纯函数，速度曲线都实测过，不用随手写的缓动。
+- **实测过的动作**：四十多个动作（弹簧、入场、衔接、碰撞、物理模拟、镜头、流体光场、heat），每个都是时间的纯函数，速度曲线都实测过，不用随手写的缓动。
 - **真实运动模糊**：每个运动帧都是快门张开期间的多次采样，在线性光下平均。快动作会拖出残影，而不是一格一格地闪。
 - **同一个空间里的声音**：音效按片子里的事件摆放，放在同一个混响里，打点的地方音乐自动让位。
 - **结果确定**：跳到任意时间，得到的都是同一帧。草稿 1080p30，成片 4K60。
@@ -252,7 +266,7 @@ git clone https://github.com/feitangyuan/onetake.git ~/.claude/skills/onetake
 git clone https://github.com/feitangyuan/onetake.git ~/.agents/skills/onetake
 ```
 
-然后直接说：「给我的 App 做个 15 秒发布视频」「按这几张截图复刻界面做功能演示，不录屏」「我的动效视频像 PPT，帮我改」。
+然后直接说：「给我的 App 做个 15 秒发布视频」「用这几张截图给我的产品做一条 UI reel」「按这几张截图复刻界面做功能演示，不录屏」「我的动效视频像 PPT，帮我改」。
 
 **依赖**：python3（`playwright` + chromium、`numpy`、`scipy`、`Pillow`、`matplotlib`，分析参考片需要 `opencv-python`）、`ffmpeg`、`node`。
 配音需要 `faster-whisper` 和 Kokoro TTS。音乐默认用免版权曲库。

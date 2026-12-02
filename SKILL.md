@@ -14,7 +14,7 @@ generator: a **composition** (one HTML file, `window.__seek(t)`), a **move libra
 **footage** recorded from the real thing, a **sound palette** that shares one room, and an **oracle**
 that says whether the cut has a rhythm and whether it carries, before a human has to watch it.
 
-Six films taught it. **motion-web** took three cuts: one and two were rejected as 「PPT 式一个一个展示」
+These films taught it. **motion-web** took three cuts: one and two were rejected as 「PPT 式一个一个展示」
 for a uniform cadence — the rhythm half. **Pocket Weather Club** had the rhythm and was *still* PPT: its v1
 passed every rhythm check and was rejected, because each beat replaced the one before. v3 was accepted when
 every beat grew out of the last — the character lands on the headline, the page grows out of its card, a
