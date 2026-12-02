@@ -18,8 +18,8 @@
 [![Cases](https://img.shields.io/badge/Cases-13%20films-orange.svg)](cases/)
 [![Continuity](https://img.shields.io/badge/Continuity-measured%20per%20boundary-brightgreen.svg)](scripts/verify_promo.py)
 
-**▶ Free for noncommercial use. Making films for clients or a business? [onetake Pro](https://onetakemotion.com) adds a commercial licence and every film's source — $79, one time.**\
-**▶ 免费版仅限非商业用途。接客户的活或公司使用，请用 [onetake Pro](https://onetakemotion.com)：商业授权，加每部片子的完整源码，一次性 $79。**\
+**▶ Free for noncommercial use. Making films for clients or a business? [onetake Pro](https://onetakemotion.com) adds a commercial licence and the films' source — $79, one time. Bought 1.x? 2.0 is $49 for you.**\
+**▶ 免费版仅限非商业用途。接客户的活或公司使用，请用 [onetake Pro](https://onetakemotion.com)：商业授权，加片子的完整源码，一次性 $79；1.x 用户升级 2.0 只要 $49。**\
 **▶ New films → [@paojiaofty](https://x.com/paojiaofty) on X**
 
 ![onetake 2.0 launch](assets/hero-2.gif)
@@ -196,7 +196,7 @@ reference analysis), `ffmpeg`, `node`. Narration adds `faster-whisper` and Kokor
 ### License
 
 [PolyForm Noncommercial 1.0.0](LICENSE): free for personal, educational, research and other noncommercial use.
-**Commercial use is not permitted.** Need commercial use? [onetake Pro](https://onetakemotion.com) adds a commercial licence plus every film's source.
+**Commercial use is not permitted.** Need commercial use? [onetake Pro](https://onetakemotion.com) adds a commercial licence plus the films' source.
 
 ---
 
@@ -273,4 +273,4 @@ git clone https://github.com/feitangyuan/onetake.git ~/.agents/skills/onetake
 
 ### 许可证
 
-[PolyForm Noncommercial 1.0.0](LICENSE)：个人、学习、研究等**非商业用途免费使用，不允许商用**。需要商用请看 [onetake Pro](https://onetakemotion.com)：商业授权，加每部片子的完整源码。
+[PolyForm Noncommercial 1.0.0](LICENSE)：个人、学习、研究等**非商业用途免费使用，不允许商用**。需要商用请看 [onetake Pro](https://onetakemotion.com)：商业授权，加片子的完整源码。
