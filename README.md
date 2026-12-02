@@ -21,9 +21,15 @@
 **▶ 免费版仅限非商业用途。接客户的活或公司使用，请用 [onetake Pro](https://onetakemotion.com)：商业授权，加每部片子的完整源码，一次性 $79。**\
 **▶ New films every week → [@paojiaofty](https://x.com/paojiaofty) on X**
 
-![onetake launch](assets/hero.gif)
+![onetake 2.0 launch](assets/hero-2.gif)
 
-<sub>From onetake's own launch film. A prompt bar opens into the ad it asked for; the next prompt collapses into a line that shoots across the desk and opens into a festival screen. No cut. [Full film with sound →](cases/onetake-launch-30s/onetake-launch.mp4)</sub>
+<sub>From onetake 2.0's launch film, a UI reel. Three agent apps, rebuilt in HTML, on one lateral take; the send key leaves as a dot and opens into the next line. No cut, not one frame recorded. [Full film →](cases/onetake-2-launch-36s/onetake-2-launch.mp4)</sub>
+
+**New in 2.0:** UI reels (`references/ui-reel.md`: 30 measured, the grammar and the rules), `--plate` rendering for
+rebuilt UI that has to stay sharp while the camera creeps, a read gate that fails a render whose reading windows move,
+`legible.py` (is every word readable while it is meant to be read), `step_record.py` (WebGL / game footage on a stepped
+clock with real shutter blur), `music_map.py` (a track's grid, drop-outs and key), a heat move set, and sound-led
+scoring. 2.0 新增：UI reel、`--plate` 锐利渲染与阅读窗口检查、`legible.py`、`step_record.py`、`music_map.py`、heat 动效组、音效驱动的配乐方法。
 
 ---
 
@@ -83,6 +89,14 @@ Every case ships the finished film and a breakdown (concept, beat sheet, numbers
 films' source code is not included.
 
 <table>
+  <tr><th colspan="3" align="left">UI reel</th></tr>
+  <tr>
+    <td width="33%" align="center"><b>onetake 2.0</b><br/><img src="assets/cases/onetake-2.gif" width="100%"/><br/>
+      <sub>Three agent apps rebuilt in HTML on one lateral take; a faint halo carries every beat; one song moving forward</sub><br/>
+      <a href="cases/onetake-2-launch-36s/onetake-2-launch.mp4">▶ Film</a> | <a href="cases/onetake-2-launch-36s/README.md">📖 Breakdown</a></td>
+    <td width="33%"></td>
+    <td width="33%"></td>
+  </tr>
   <tr><th colspan="3" align="left">Concept ad</th></tr>
   <tr>
     <td width="33%" align="center"><b>domino</b><br/><img src="assets/cases/domino.gif" width="100%"/><br/>
@@ -218,7 +232,7 @@ onetake 把两个画面之间的交接处当成设计的重点。每一个交接
 
 ### 案例
 
-上面的表格里有 12 条用它做的片子，每条都附成片和拆解文档（概念、节拍表、数据、被否掉的版本和原因）。**不包含片子的源代码。**
+上面的表格里有 13 条用它做的片子，每条都附成片和拆解文档（概念、节拍表、数据、被否掉的版本和原因）。**不包含片子的源代码。**
 其中 one-dot 和 skill-demo 做的时候 skill 还叫 *ohmymotion*，画面里是旧名字。
 
 ### 一条片子怎么做出来
